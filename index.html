@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,84 +10,196 @@
 *{box-sizing:border-box}
 body{
  margin:0;
- font-family:Arial,sans-serif;
  background:#10121a;
  color:white;
+ font-family:Arial,sans-serif;
 }
 header{
  background:#171b29;
- padding:22px;
+ padding:20px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
  border-bottom:1px solid #30364a;
 }
-header h1{margin:0;color:#55b9ff}
-header p{color:#aaa;margin-bottom:0}
-main{padding:20px;max-width:600px;margin:auto}
-.status{color:#65dba0;font-size:13px}
+.logo{color:#55b9ff;font-size:25px;font-weight:bold}
+.sub{color:#aaa;font-size:12px}
+main{max-width:600px;margin:auto;padding:18px}
+h2{font-size:20px}
+.search{
+ width:100%;padding:14px;border-radius:12px;
+ border:1px solid #30364a;background:#1c2231;
+ color:white;font-size:15px;
+}
 .chat{
- background:#1c2231;
- border-radius:15px;
- padding:18px;
- min-height:300px;
- margin-top:20px;
+ display:flex;align-items:center;gap:13px;
+ padding:15px 5px;border-bottom:1px solid #30364a;
+ cursor:pointer;
 }
-.message{
- background:#303b54;
- padding:12px;
- border-radius:12px;
- margin:12px 0;
- width:fit-content;
- max-width:85%;
+.avatar{
+ width:48px;height:48px;border-radius:50%;
+ background:#263d60;display:grid;
+ place-items:center;font-size:20px;
+ color:#55b9ff;font-weight:bold;
 }
-.mine{
- background:#176fc0;
- margin-left:auto;
-}
-form{display:flex;gap:8px;margin-top:15px}
-input{
- flex:1;min-width:0;padding:14px;
- border:0;border-radius:10px;
- background:#252d40;color:white;
-}
+.info{flex:1}
+.info strong{display:block;margin-bottom:6px}
+.info small{color:#aaa}
+.status{color:#65dba0;font-size:12px}
 button{
- border:0;border-radius:10px;
- padding:12px 17px;
- background:#1685e5;color:white;
- font-weight:bold;
+ background:#267ed1;color:white;border:0;
+ padding:12px 17px;border-radius:10px;
+ font-weight:bold;cursor:pointer;
 }
-footer{text-align:center;color:#888;margin-top:25px}
+#conversation{display:none}
+#messages{
+ height:55vh;overflow-y:auto;
+ display:flex;flex-direction:column;gap:12px;
+ padding:15px 0;
+}
+.bubble{
+ background:#252e40;padding:12px 15px;
+ border-radius:15px;max-width:80%;
+ align-self:flex-start;overflow-wrap:anywhere;
+}
+.mine{background:#176cba;align-self:flex-end}
+.composer{display:flex;gap:8px;margin-top:10px}
+.composer input{
+ flex:1;min-width:0;padding:13px;
+ border-radius:10px;border:0;
+ background:#252e40;color:white;
+}
+.back{background:#30364a;margin-bottom:12px}
+.empty{color:#aaa;text-align:center;margin-top:50px}
 </style>
 </head>
 <body>
-<header>
-<h1>PALYX</h1>
-<p>AI Messenger — Connect people through technology.</p>
-</header>
-<main>
-<div class="status">● PALYX DEMO</div>
-<div class="chat" id="chat">
-<div class="message">Welcome to PALYX Messenger!</div>
-<div class="message">Your messaging journey starts here.</div>
-</div>
-<form id="form">
-<input id="message" placeholder="Write a message..." required>
-<button type="submit">Send</button>
-</form>
-<footer>PALYX © 2026</footer>
-</main>
-<script>
-const form=document.getElementById('form');
-const chat=document.getElementById('chat');
-const input=document.getElementById('message');
 
-form.addEventListener('submit',function(e){
- e.preventDefault();
- const msg=document.createElement('div');
- msg.className='message mine';
- msg.textContent=input.value;
- chat.appendChild(msg);
- input.value='';
- chat.scrollTop=chat.scrollHeight;
-});
+<header>
+ <div>
+  <div class="logo">PALYX</div>
+  <div class="sub">Connect through technology</div>
+ </div>
+ <div class="status">● Messenger</div>
+</header>
+
+<main>
+ <section id="home">
+  <h2>Messages</h2>
+  <input class="search" id="search"
+   placeholder="Search conversations..."
+   oninput="renderChats()">
+
+  <div id="chatList"></div>
+
+  <h2>Start a conversation</h2>
+  <div class="composer">
+   <input id="contactName" placeholder="Enter a contact name">
+   <button onclick="addContact()">Add</button>
+  </div>
+ </section>
+
+ <section id="conversation">
+  <button class="back" onclick="goHome()">← Back</button>
+  <h2 id="chatTitle">Conversation</h2>
+  <div id="messages"></div>
+  <div class="composer">
+   <input id="messageInput" placeholder="Type a message..."
+    onkeydown="if(event.key==='Enter')sendMessage()">
+   <button onclick="sendMessage()">Send</button>
+  </div>
+ </section>
+</main>
+
+<script>
+let chats=JSON.parse(localStorage.getItem("palyxChats")||"[]");
+let activeChat=null;
+
+function save(){
+ localStorage.setItem("palyxChats",JSON.stringify(chats));
+}
+
+function renderChats(){
+ const list=document.getElementById("chatList");
+ const search=document.getElementById("search").value.toLowerCase();
+ list.innerHTML="";
+ const filtered=chats.filter(c=>c.name.toLowerCase().includes(search));
+ if(filtered.length===0){
+  list.innerHTML='<p class="empty">No conversations yet. Add a contact below.</p>';
+ }
+ filtered.forEach((c)=>{
+  const div=document.createElement("div");
+  div.className="chat";
+  const avatar=document.createElement("div");
+  avatar.className="avatar";
+  avatar.textContent=c.name[0].toUpperCase();
+  const info=document.createElement("div");
+  info.className="info";
+  const name=document.createElement("strong");
+  name.textContent=c.name;
+  const preview=document.createElement("small");
+  preview.textContent=c.messages.length?
+   c.messages[c.messages.length-1].text:"Start chatting";
+  info.append(name,preview);
+  div.append(avatar,info);
+  div.onclick=()=>openChat(c.id);
+  list.appendChild(div);
+ });
+}
+
+function addContact(){
+ const input=document.getElementById("contactName");
+ const name=input.value.trim();
+ if(!name)return alert("Enter a contact name");
+ chats.push({
+  id:Date.now(),
+  name:name,
+  messages:[]
+ });
+ input.value="";
+ save();
+ renderChats();
+}
+
+function openChat(id){
+ activeChat=chats.find(c=>c.id===id);
+ document.getElementById("home").style.display="none";
+ document.getElementById("conversation").style.display="block";
+ document.getElementById("chatTitle").textContent=activeChat.name;
+ renderMessages();
+}
+
+function renderMessages(){
+ const area=document.getElementById("messages");
+ area.innerHTML="";
+ activeChat.messages.forEach(m=>{
+  const div=document.createElement("div");
+  div.className="bubble"+(m.mine?" mine":"");
+  div.textContent=m.text;
+  area.appendChild(div);
+ });
+ area.scrollTop=area.scrollHeight;
+}
+
+function sendMessage(){
+ const input=document.getElementById("messageInput");
+ const text=input.value.trim();
+ if(!text||!activeChat)return;
+ activeChat.messages.push({text:text,mine:true});
+ input.value="";
+ save();
+ renderMessages();
+ renderChats();
+}
+
+function goHome(){
+ activeChat=null;
+ document.getElementById("conversation").style.display="none";
+ document.getElementById("home").style.display="block";
+ renderChats();
+}
+
+renderChats();
 </script>
 </body>
 </html>
